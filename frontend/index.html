@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090d18" />
-  <title>RESEARCHX — AI Research Workspace</title>
+  <title>RESEARCHX — Multi-Agent AI Research Workspace</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -15,40 +15,48 @@
         <span>RESEARCH<span class="brand-accent">X</span></span>
       </a>
       <div class="side-label">WORKSPACE</div>
-      <a class="nav-item active" href="#"><span>⌕</span> New research</a>
+      <a class="nav-item active" href="#top" data-jump-tab=""><span>⌕</span> New research</a>
       <a class="nav-item disabled" href="#" title="Coming in a later phase"><span>▤</span> Research history</a>
       <a class="nav-item disabled" href="#" title="Coming in a later phase"><span>▧</span> Document library</a>
+
+      <div class="side-label side-label-spaced">REPORT SECTIONS</div>
+      <a class="nav-item section-jump disabled" href="#resultSection" data-jump-tab="overview"><span>◈</span> Overview &amp; Findings</a>
+      <a class="nav-item section-jump disabled" href="#resultSection" data-jump-tab="papers"><span>▤</span> Papers &amp; Theses</a>
+      <a class="nav-item section-jump disabled" href="#resultSection" data-jump-tab="gaps"><span>◇</span> Research Gap Analysis</a>
+      <a class="nav-item section-jump disabled" href="#resultSection" data-jump-tab="recommendations"><span>✦</span> AI Recommendations</a>
+      <a class="nav-item section-jump disabled" href="#resultSection" data-jump-tab="references"><span>§</span> APA References</a>
+
       <div class="sidebar-bottom">
         <div class="phase-card">
           <span class="phase-dot"></span>
-          <div><strong>Phase 1 prototype</strong><small>Gemini connection</small></div>
+          <div><strong>Multi-Agent Academic Mode</strong><small>OpenAlex · Crossref · Gemini</small></div>
         </div>
-        <small class="muted">Multi-agent research tools will be added in later phases.</small>
+        <small class="muted">Retrieves verified academic papers, theses, DOIs, gap analysis, and APA citations.</small>
       </div>
     </aside>
 
-    <main class="main-content">
+    <main class="main-content" id="top">
       <header class="topbar">
-        <div class="breadcrumb">Workspace <span>/</span> New research</div>
+        <div class="breadcrumb">Workspace <span>/</span> Academic research assistant</div>
         <div class="status" id="apiStatus"><i></i> <span id="apiStatusText">API workspace</span></div>
       </header>
 
       <section class="hero">
-        <div class="eyebrow"><span class="sparkle">✦</span> YOUR AI RESEARCH WORKSPACE</div>
-        <h1>Turn questions into<br /><span>clear insights.</span></h1>
-        <p class="hero-copy">Explore a topic with Gemini. RESEARCHX will help you structure the question and generate a research-style starting point.</p>
+        <div class="eyebrow"><span class="sparkle">✦</span> MULTI-AGENT ACADEMIC RESEARCH WORKSPACE</div>
+        <h1>Turn questions into<br /><span>verified insights.</span></h1>
+        <p class="hero-copy">Search a research topic to retrieve real academic papers and theses from OpenAlex and Crossref, inspect verified APA references, uncover research gaps, and generate evidence-grounded recommendations.</p>
       </section>
 
       <section class="research-panel">
         <label for="topic">WHAT WOULD YOU LIKE TO RESEARCH?</label>
-        <textarea id="topic" rows="4" placeholder="Example: How are multi-agent AI systems changing software development?"></textarea>
+        <textarea id="topic" rows="4" placeholder="Example: Federated learning for edge AI healthcare monitoring"></textarea>
         <div class="panel-footer">
           <div class="depth-control">
             <label for="depth">RESEARCH DEPTH</label>
             <select id="depth">
-              <option value="quick">Quick overview</option>
-              <option value="standard" selected>Standard research</option>
-              <option value="deep">Deep research</option>
+              <option value="quick">Quick overview (up to 6 sources)</option>
+              <option value="standard" selected>Standard research (up to 10 sources)</option>
+              <option value="deep">Deep research (up to 14 sources)</option>
             </select>
           </div>
           <button id="researchBtn" class="primary-btn">
@@ -57,19 +65,73 @@
         </div>
       </section>
 
+      <div id="loadingBanner" class="loading-banner hidden">
+        <span class="spinner"></span>
+        <div>
+          <strong>Running multi-agent research pipeline...</strong>
+          <small>Querying OpenAlex &amp; Crossref for papers and theses, verifying DOIs, and synthesizing findings with Gemini.</small>
+        </div>
+      </div>
+
       <div id="errorBox" class="error-box hidden"></div>
+
       <section id="resultSection" class="result-section hidden">
         <div class="result-heading">
-          <div><div class="eyebrow">GENERATED RESEARCH</div><h2 id="resultTopic">Research result</h2></div>
-          <button id="copyBtn" class="secondary-btn">Copy result</button>
+          <div>
+            <div class="eyebrow">ACADEMIC RESEARCH REPORT</div>
+            <h2 id="resultTopic">Research result</h2>
+          </div>
+          <div class="action-buttons">
+            <button id="copyRefsBtn" class="secondary-btn">Copy APA refs</button>
+            <button id="copyBtn" class="secondary-btn">Copy full report</button>
+          </div>
         </div>
         <div id="resultMeta" class="result-meta"></div>
-        <article id="answer" class="answer"></article>
-        <p class="disclaimer">Phase 1 prototype: this response is generated by an LLM and has not yet been independently verified or supported by web citations.</p>
+
+        <div id="discoveryStrip" class="discovery-strip"></div>
+        <div id="pipelineStrip" class="pipeline-strip"></div>
+
+        <div class="tabs-bar" id="reportTabs" role="tablist">
+          <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">Overview &amp; Key Findings</button>
+          <button class="tab-btn" data-tab="papers" role="tab" aria-selected="false">Papers &amp; Theses <span class="tab-count" id="papersTabCount">0</span></button>
+          <button class="tab-btn" data-tab="gaps" role="tab" aria-selected="false">Research Gap Analysis</button>
+          <button class="tab-btn" data-tab="recommendations" role="tab" aria-selected="false">AI Recommendations</button>
+          <button class="tab-btn" data-tab="references" role="tab" aria-selected="false">References (APA) <span class="tab-count" id="refsTabCount">0</span></button>
+        </div>
+
+        <div id="tab-overview" class="tab-panel">
+          <article id="overviewContent" class="answer rich-answer"></article>
+          <div id="keyFindingsContainer" class="section-stack"></div>
+        </div>
+
+        <div id="tab-papers" class="tab-panel hidden">
+          <div class="filter-bar" id="paperFilters">
+            <button class="filter-pill active" data-filter="all">All sources</button>
+            <button class="filter-pill" data-filter="papers">Papers &amp; Reviews</button>
+            <button class="filter-pill" data-filter="theses">Theses &amp; Dissertations</button>
+            <button class="filter-pill" data-filter="preprints">Preprints</button>
+          </div>
+          <div id="papersContainer" class="papers-grid"></div>
+        </div>
+
+        <div id="tab-gaps" class="tab-panel hidden">
+          <div id="gapsContainer" class="section-stack"></div>
+        </div>
+
+        <div id="tab-recommendations" class="tab-panel hidden">
+          <div id="recommendationsContainer" class="section-stack"></div>
+        </div>
+
+        <div id="tab-references" class="tab-panel hidden">
+          <div id="referencesContainer" class="section-stack"></div>
+        </div>
+
+        <pre id="answer" class="hidden"></pre>
+        <p class="disclaimer">Academic metadata, DOIs, and source links are retrieved directly from OpenAlex, Crossref, and Semantic Scholar (when available). Claims marked "Requires verification" or "AI-generated hypothesis" are not directly confirmed by the retrieved abstracts.</p>
       </section>
 
       <section class="bottom-note">
-        <span>✦</span> Built with Python, FastAPI and Google Gemini
+        <span>✦</span> Built with Python, FastAPI, OpenAlex, Crossref, and Google Gemini
       </section>
     </main>
   </div>
